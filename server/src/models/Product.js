@@ -140,7 +140,6 @@ productSchema.pre('save', function (next) {
 });
 
 // Indexes
-productSchema.index({ slug: 1 }, { unique: true });
 productSchema.index({ category: 1 });
 productSchema.index({ isFeatured: 1 });
 productSchema.index({ isActive: 1 });

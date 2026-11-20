@@ -1,5 +1,5 @@
 import PDFDocument from 'pdfkit';
-import { formatCurrency, formatDate } from './helpers.js';
+import { formatCurrencyPDF as formatCurrency, formatDate } from './helpers.js';
 
 /**
  * Generate a professional invoice/receipt PDF

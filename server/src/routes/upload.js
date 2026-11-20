@@ -52,6 +52,31 @@ router.post('/multiple', protect, uploadLimiter, (req, res, next) => {
   });
 });
 
+// @route   POST /api/upload/reference
+// @desc    Upload reference images for customer enquiry (public, max 5)
+// @access  Public
+router.post('/reference', uploadLimiter, (req, res, next) => {
+  uploadMultiple(req, res, (err) => {
+    if (err) return next(err);
+
+    if (!req.files || req.files.length === 0) {
+      return res.status(400).json({ success: false, message: 'No files uploaded' });
+    }
+
+    const images = req.files.map((file) => ({
+      url: file.path,
+      publicId: file.filename,
+      originalName: file.originalname,
+    }));
+
+    res.status(200).json({
+      success: true,
+      message: `${images.length} reference image(s) uploaded successfully`,
+      data: images,
+    });
+  });
+});
+
 // @route   DELETE /api/upload/:publicId
 // @desc    Delete an image from Cloudinary
 // @access  Private

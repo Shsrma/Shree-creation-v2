@@ -87,6 +87,37 @@ const formatCurrency = (amount) => {
 };
 
 /**
+ * Format amount for PDF documents using ASCII 'Rs.' to prevent PDFKit font encoding issues
+ * @param {Number} amount - The amount to format
+ * @returns {String} Formatted currency string with 'Rs.' prefix
+ */
+const formatCurrencyPDF = (amount) => {
+  if (amount === null || amount === undefined) return 'Rs. 0.00';
+
+  const num = Number(amount);
+  if (isNaN(num)) return 'Rs. 0.00';
+
+  const parts = num.toFixed(2).split('.');
+  let intPart = parts[0];
+  const decPart = parts[1];
+
+  let sign = '';
+  if (intPart.startsWith('-')) {
+    sign = '-';
+    intPart = intPart.substring(1);
+  }
+
+  if (intPart.length > 3) {
+    const lastThree = intPart.substring(intPart.length - 3);
+    const remaining = intPart.substring(0, intPart.length - 3);
+    const formatted = remaining.replace(/\B(?=(\d{2})+(?!\d))/g, ',');
+    intPart = formatted + ',' + lastThree;
+  }
+
+  return `Rs. ${sign}${intPart}.${decPart}`;
+};
+
+/**
  * Format date as DD/MM/YYYY
  * @param {Date|String} date - Date to format
  * @returns {String} Formatted date string
@@ -164,6 +195,7 @@ const validatePinCode = (pinCode) => {
 export {
   calculateOrderTotals,
   formatCurrency,
+  formatCurrencyPDF,
   formatDate,
   formatDateTime,
   generateSlug,
