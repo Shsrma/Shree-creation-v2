@@ -48,7 +48,7 @@ The website includes working Google Maps directions links and embedded workshop 
   CLOUDINARY_API_SECRET=<your-api-secret>
   ADMIN_EMAIL=<your-admin-email>
   ADMIN_PASSWORD=<strong-admin-password>
-  CLIENT_URL=https://shreecreation.com
+  CLIENT_URL=https://shree-creation.netlify.app,https://shreecreation.com
   ```
 
 > **Note on Cross-Origin Cookies:** When frontend (`vercel.app` or `shreecreation.com`) and backend (`onrender.com`) are on different domains, `NODE_ENV=production` automatically configures `SameSite=None; Secure; HttpOnly` on the auth cookie.

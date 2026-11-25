@@ -34,7 +34,11 @@ export const LoginPage = () => {
         setError(res.message || 'Invalid credentials');
       }
     } catch (err) {
-      setError(err.response?.data?.message || 'Login failed. Please check credentials or server connection.');
+      if (!err.response) {
+        setError('Cannot reach backend server. Ensure the backend is deployed and VITE_API_URL is configured.');
+      } else {
+        setError(err.response?.data?.message || 'Login failed. Please check your email and password.');
+      }
     } finally {
       setLoading(false);
     }

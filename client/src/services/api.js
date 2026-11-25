@@ -8,11 +8,27 @@ const api = axios.create({
   },
 });
 
+// Attach Bearer token fallback for cross-origin deployments where third-party cookies are blocked
+api.interceptors.request.use(
+  (config) => {
+    const token =
+      sessionStorage.getItem('shree_admin_token') ||
+      localStorage.getItem('shree_admin_token');
+    if (token) {
+      config.headers.Authorization = `Bearer ${token}`;
+    }
+    return config;
+  },
+  (error) => Promise.reject(error)
+);
+
 // Response interceptor to handle 401 Unauthorized
 api.interceptors.response.use(
   (response) => response,
   (error) => {
     if (error.response?.status === 401) {
+      sessionStorage.removeItem('shree_admin_token');
+      localStorage.removeItem('shree_admin_token');
       if (
         window.location.pathname.startsWith('/admin') &&
         window.location.pathname !== '/admin/login'
