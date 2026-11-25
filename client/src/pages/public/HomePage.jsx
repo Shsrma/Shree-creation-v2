@@ -6,6 +6,7 @@ import { useSettings } from '../../context/SettingsContext';
 import { Hero } from '../../components/public/Hero';
 import { ProductCard } from '../../components/public/ProductCard';
 import { EnquiryModal } from '../../components/public/EnquiryModal';
+import { GoogleMapWidget } from '../../components/public/GoogleMapWidget';
 import { buildWhatsAppLink, buildTelLink } from '../../utils/formatters';
 import {
   Sparkles,
@@ -56,45 +57,8 @@ export const HomePage = () => {
     api
       .get('/products?featured=true&limit=6')
       .then((res) => {
-        if (res.data?.success && res.data?.data?.length > 0) {
-          setFeaturedProducts(res.data.data);
-        } else {
-          // Fallback initial products if database empty
-          setFeaturedProducts([
-            {
-              _id: 'p1',
-              name: 'Custom LED Acrylic Glow Sign Board',
-              nameHi: 'कस्टम एलईडी एक्रिलिक ग्लो साइन बोर्ड',
-              description: 'Commercial outdoor storefront board with IP67 Samsung LED modules and weatherproof transformer.',
-              priceDisplay: 'starting',
-              startingPrice: 4500,
-              material: 'Cast Acrylic & MS Frame',
-              isFeatured: true,
-              images: [{ url: 'https://images.unsplash.com/photo-1563245372-f21724e3856d?auto=format&fit=crop&w=600&q=80' }],
-            },
-            {
-              _id: 'p2',
-              name: 'Personalized Flex Neon Name Sign',
-              nameHi: 'कस्टम फ्लेक्स नियॉन नेम साइन',
-              description: 'Vibrant neon light sign mounted on transparent 5mm acrylic sheet with 12V adapter.',
-              priceDisplay: 'starting',
-              startingPrice: 2200,
-              material: 'Silicone Neon Flex & Clear Acrylic',
-              isFeatured: true,
-              images: [{ url: 'https://images.unsplash.com/photo-1542751371-adc38448a05e?auto=format&fit=crop&w=600&q=80' }],
-            },
-            {
-              _id: 'p3',
-              name: 'SS 304 Titanium Gold Mirror Nameplate',
-              nameHi: 'एसएस 304 टाइटेनियम गोल्ड नेमप्लेट',
-              description: 'Premium laser cut stainless steel residential plate with embossed lettering and studs.',
-              priceDisplay: 'fixed',
-              fixedPrice: 3200,
-              material: 'Grade 304 Stainless Steel',
-              isFeatured: true,
-              images: [{ url: 'https://images.unsplash.com/photo-1513519245088-0e12902e5a38?auto=format&fit=crop&w=600&q=80' }],
-            },
-          ]);
+        if (res.data?.success) {
+          setFeaturedProducts(res.data.data || []);
         }
       })
       .catch((err) => {
@@ -299,31 +263,8 @@ export const HomePage = () => {
                 </div>
               </div>
 
-              {/* Map or Visual */}
-              <div className="rounded-2xl overflow-hidden border border-slate-800 bg-slate-950 aspect-[16/10] flex items-center justify-center p-4 text-center">
-                <div className="space-y-3">
-                  <div className="w-12 h-12 bg-amber-500/10 text-amber-400 rounded-full flex items-center justify-center mx-auto">
-                    <MapPin className="w-6 h-6" />
-                  </div>
-                  <h4 className="text-white font-bold text-sm">
-                    {settings.businessName}
-                  </h4>
-                  <p className="text-xs text-slate-400 max-w-xs">
-                    {settings.address?.city}, {settings.address?.state} {settings.address?.pinCode}
-                  </p>
-                  {settings.googleMapsLink && (
-                    <a
-                      href={settings.googleMapsLink}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="inline-flex items-center gap-1.5 text-xs text-amber-400 hover:underline font-bold"
-                    >
-                      <span>Open in Google Maps</span>
-                      <ExternalLink className="w-3.5 h-3.5" />
-                    </a>
-                  )}
-                </div>
-              </div>
+              {/* Interactive Google Map */}
+              <GoogleMapWidget compact />
             </div>
           </div>
         </div>

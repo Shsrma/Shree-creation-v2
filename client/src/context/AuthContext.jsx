@@ -4,60 +4,55 @@ import api from '../services/api';
 const AuthContext = createContext();
 
 export const AuthProvider = ({ children }) => {
-  const [token, setToken] = useState(() => localStorage.getItem('shree_admin_token'));
-  const [admin, setAdmin] = useState(() => {
-    const saved = localStorage.getItem('shree_admin_user');
-    return saved ? JSON.parse(saved) : null;
-  });
+  const [admin, setAdmin] = useState(null);
   const [loading, setLoading] = useState(true);
 
-  useEffect(() => {
-    const verifyToken = async () => {
-      if (token) {
-        try {
-          const res = await api.get('/auth/me');
-          if (res.data?.success) {
-            setAdmin(res.data.data);
-            localStorage.setItem('shree_admin_user', JSON.stringify(res.data.data));
-          }
-        } catch {
-          logout();
-        }
+  const checkSession = async () => {
+    try {
+      const res = await api.get('/auth/me');
+      if (res.data?.success) {
+        setAdmin(res.data.data);
+      } else {
+        setAdmin(null);
       }
+    } catch {
+      setAdmin(null);
+    } finally {
       setLoading(false);
-    };
-    verifyToken();
-  }, [token]);
+    }
+  };
 
-  const login = async (email, password) => {
-    const res = await api.post('/auth/login', { email, password });
+  useEffect(() => {
+    checkSession();
+  }, []);
+
+  const login = async (email, password, rememberMe = false) => {
+    const res = await api.post('/auth/login', { email, password, rememberMe });
     if (res.data?.success && res.data?.data) {
-      const { token: newToken, admin: adminData } = res.data.data;
-      setToken(newToken);
-      setAdmin(adminData);
-      localStorage.setItem('shree_admin_token', newToken);
-      localStorage.setItem('shree_admin_user', JSON.stringify(adminData));
+      setAdmin(res.data.data.admin);
       return { success: true };
     }
     return { success: false, message: res.data?.message || 'Login failed' };
   };
 
-  const logout = () => {
-    setToken(null);
+  const logout = async () => {
+    try {
+      await api.post('/auth/logout');
+    } catch {
+      // ignore network error on logout
+    }
     setAdmin(null);
-    localStorage.removeItem('shree_admin_token');
-    localStorage.removeItem('shree_admin_user');
   };
 
   return (
     <AuthContext.Provider
       value={{
-        token,
         admin,
-        isAuthenticated: !!token,
+        isAuthenticated: !!admin,
         loading,
         login,
         logout,
+        refreshProfile: checkSession,
       }}
     >
       {children}

@@ -13,40 +13,8 @@ export const GalleryPage = () => {
     api
       .get('/gallery')
       .then((res) => {
-        if (res.data?.success && res.data?.data?.length > 0) {
-          setGalleryItems(res.data.data);
-        } else {
-          // Mock initial gallery showcase
-          setGalleryItems([
-            {
-              _id: 'g1',
-              title: '3D Gold Acrylic Letters for Corporate Office',
-              titleHi: 'कॉर्पोरेट कार्यालय के लिए 3D गोल्ड एक्रिलिक लेटर्स',
-              image: { url: 'https://images.unsplash.com/photo-1542751371-adc38448a05e?auto=format&fit=crop&w=800&q=80' },
-              description: 'CNC cut brass gold titanium finish letters mounted with backlit warm-white LED halo effect.',
-            },
-            {
-              _id: 'g2',
-              title: 'Custom Pink & Cyan Neon Light Art',
-              titleHi: 'कस्टम पिंक एवं सियान नियॉन लाइट आर्ट',
-              image: { url: 'https://images.unsplash.com/photo-1563245372-f21724e3856d?auto=format&fit=crop&w=800&q=80' },
-              description: 'High-flex silicone neon artwork designed for modern cafe interior.',
-            },
-            {
-              _id: 'g3',
-              title: 'Laser Cut SS Geometric Facade Panel',
-              titleHi: 'लेजर कट एसएस ज्योमेट्रिक फसाड पैनल',
-              image: { url: 'https://images.unsplash.com/photo-1513519245088-0e12902e5a38?auto=format&fit=crop&w=800&q=80' },
-              description: 'CNC fiber laser cut 3mm stainless steel jali for luxury home entrance.',
-            },
-            {
-              _id: 'g4',
-              title: 'Waterproof Outdoor LED Signboard',
-              titleHi: 'वाटरप्रूफ आउटडोर एलईडी साइनबोर्ड',
-              image: { url: 'https://images.unsplash.com/photo-1516321318423-f06f85e504b3?auto=format&fit=crop&w=800&q=80' },
-              description: 'Commercial 15ft storefront board installed with high brightness modules.',
-            },
-          ]);
+        if (res.data?.success) {
+          setGalleryItems(res.data.data || []);
         }
       })
       .catch((err) => console.warn(err))
@@ -73,6 +41,12 @@ export const GalleryPage = () => {
           <div className="py-20 text-center">
             <div className="w-10 h-10 border-2 border-amber-500 border-t-transparent rounded-full animate-spin mx-auto mb-4"></div>
             <p className="text-sm text-slate-400">Loading gallery...</p>
+          </div>
+        ) : galleryItems.length === 0 ? (
+          <div className="py-20 text-center bg-slate-900/40 rounded-2xl border border-slate-800">
+            <p className="text-sm text-slate-400">
+              {language === 'hi' ? 'गैलरी में अभी कोई प्रोजेक्ट फोटो उपलब्ध नहीं है।' : 'No project photographs have been published yet.'}
+            </p>
           </div>
         ) : (
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">

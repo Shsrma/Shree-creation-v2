@@ -27,36 +27,40 @@ export const ProductsPage = () => {
 
   const [selectedCategory, setSelectedCategory] = useState(searchParams.get('category') || 'all');
   const [searchQuery, setSearchQuery] = useState('');
+  const [sortBy, setSortBy] = useState('newest');
+  const [page, setPage] = useState(1);
+  const [totalPages, setTotalPages] = useState(1);
 
   const [detailProduct, setDetailProduct] = useState(null);
   const [enquiryModalOpen, setEnquiryModalOpen] = useState(false);
 
   useEffect(() => {
-    // Fetch categories
     api
       .get('/categories?active=true')
       .then((res) => {
         if (res.data?.success) setCategories(res.data.data);
       })
       .catch((err) => console.warn(err));
+  }, []);
 
-    // Fetch products
+  useEffect(() => {
     fetchProducts();
-  }, [selectedCategory]);
+  }, [selectedCategory, sortBy, page]);
 
   const fetchProducts = async () => {
     setLoading(true);
     try {
-      let url = '/products?active=true&limit=50';
+      let url = `/products?active=true&limit=12&page=${page}&sort=${sortBy}`;
       if (selectedCategory && selectedCategory !== 'all') {
-        url += `&category=${selectedCategory}`;
+        url += `&category=${encodeURIComponent(selectedCategory)}`;
       }
       if (searchQuery) {
         url += `&search=${encodeURIComponent(searchQuery)}`;
       }
       const res = await api.get(url);
       if (res.data?.success) {
-        setProducts(res.data.data);
+        setProducts(res.data.data || []);
+        setTotalPages(res.data.pages || 1);
       }
     } catch (err) {
       console.warn('Could not load products:', err);
@@ -67,11 +71,13 @@ export const ProductsPage = () => {
 
   const handleSearchSubmit = (e) => {
     e.preventDefault();
+    setPage(1);
     fetchProducts();
   };
 
   const handleCategorySelect = (slug) => {
     setSelectedCategory(slug);
+    setPage(1);
     if (slug === 'all') {
       searchParams.delete('category');
     } else {
@@ -99,25 +105,38 @@ export const ProductsPage = () => {
 
         {/* Search & Category Filter Bar */}
         <div className="mb-10 space-y-4">
-          {/* Search box */}
-          <form onSubmit={handleSearchSubmit} className="max-w-xl mx-auto">
-            <div className="relative">
-              <input
-                type="text"
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder={t('searchPlaceholder')}
-                className="w-full bg-slate-900 border border-slate-800 rounded-xl pl-11 pr-24 py-3 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-amber-500 shadow-lg"
-              />
-              <Search className="w-5 h-5 text-slate-400 absolute left-3.5 top-3.5" />
-              <button
-                type="submit"
-                className="absolute right-2 top-2 bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-bold px-4 py-1.5 rounded-lg transition-colors"
-              >
-                Search
-              </button>
-            </div>
-          </form>
+          {/* Search & Sort Row */}
+          <div className="flex flex-col sm:flex-row gap-3 max-w-2xl mx-auto">
+            <form onSubmit={handleSearchSubmit} className="flex-1">
+              <div className="relative">
+                <input
+                  type="text"
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  placeholder={t('searchPlaceholder')}
+                  className="w-full bg-slate-900 border border-slate-800 rounded-xl pl-11 pr-24 py-3 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-amber-500 shadow-lg"
+                />
+                <Search className="w-5 h-5 text-slate-400 absolute left-3.5 top-3.5" />
+                <button
+                  type="submit"
+                  className="absolute right-2 top-2 bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-bold px-4 py-1.5 rounded-lg transition-colors"
+                >
+                  Search
+                </button>
+              </div>
+            </form>
+
+            <select
+              value={sortBy}
+              onChange={(e) => { setSortBy(e.target.value); setPage(1); }}
+              className="bg-slate-900 border border-slate-800 rounded-xl px-4 py-3 text-xs font-semibold text-white focus:outline-none focus:border-amber-500"
+            >
+              <option value="newest">Newest First</option>
+              <option value="price_asc">Price: Low to High</option>
+              <option value="price_desc">Price: High to Low</option>
+              <option value="name">Name (A-Z)</option>
+            </select>
+          </div>
 
           {/* Category Pills */}
           <div className="flex items-center gap-2 overflow-x-auto pb-2 justify-start sm:justify-center scrollbar-none text-xs">
@@ -173,6 +192,29 @@ export const ProductsPage = () => {
                 onSelect={(p) => setDetailProduct(p)}
               />
             ))}
+          </div>
+        )}
+
+        {/* Pagination */}
+        {totalPages > 1 && (
+          <div className="mt-10 flex items-center justify-center gap-3 text-xs">
+            <button
+              onClick={() => setPage((p) => Math.max(1, p - 1))}
+              disabled={page <= 1}
+              className="px-4 py-2 rounded-xl bg-slate-900 border border-slate-800 text-slate-300 disabled:opacity-40"
+            >
+              Previous
+            </button>
+            <span className="text-slate-400 font-semibold">
+              Page {page} of {totalPages}
+            </span>
+            <button
+              onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
+              disabled={page >= totalPages}
+              className="px-4 py-2 rounded-xl bg-slate-900 border border-slate-800 text-slate-300 disabled:opacity-40"
+            >
+              Next
+            </button>
           </div>
         )}
       </div>

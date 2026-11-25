@@ -38,7 +38,10 @@ const uploadSingle = upload.single('image');
 // Upload multiple images (max 10)
 const uploadMultiple = upload.array('images', 10);
 
+// Upload up to 5 reference images for enquiries
+const uploadReferenceImages = upload.array('images', 5);
+
 // Upload gallery image
 const uploadGallery = upload.single('galleryImage');
 
-export { uploadSingle, uploadMultiple, uploadGallery };
+export { uploadSingle, uploadMultiple, uploadReferenceImages, uploadGallery };

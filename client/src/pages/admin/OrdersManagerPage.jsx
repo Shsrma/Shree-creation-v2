@@ -21,6 +21,7 @@ const STATUS_LIST = [
   'enquiry_received',
   'quotation_sent',
   'confirmed',
+  'advance_payment_received',
   'in_production',
   'ready_dispatch',
   'shipped',
@@ -480,6 +481,29 @@ export const OrdersManagerPage = () => {
                     </div>
                   </div>
                 ))}
+              </div>
+
+              <div className="grid grid-cols-2 gap-4 pt-2">
+                <div>
+                  <label className="block text-slate-300 font-semibold mb-1">Delivery Charge (₹)</label>
+                  <input
+                    type="number"
+                    min="0"
+                    value={formData.deliveryCharge}
+                    onChange={(e) => setFormData({ ...formData, deliveryCharge: Number(e.target.value) })}
+                    className="w-full bg-slate-950 border border-slate-800 rounded-lg p-2.5 text-white"
+                  />
+                </div>
+                <div>
+                  <label className="block text-slate-300 font-semibold mb-1">Discount (₹)</label>
+                  <input
+                    type="number"
+                    min="0"
+                    value={formData.discount}
+                    onChange={(e) => setFormData({ ...formData, discount: Number(e.target.value) })}
+                    className="w-full bg-slate-950 border border-slate-800 rounded-lg p-2.5 text-white"
+                  />
+                </div>
               </div>
 
               <div className="pt-4 flex justify-end gap-3">

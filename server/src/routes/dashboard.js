@@ -4,12 +4,13 @@ import Enquiry from '../models/Enquiry.js';
 import Customer from '../models/Customer.js';
 import Payment from '../models/Payment.js';
 import Product from '../models/Product.js';
+import Category from '../models/Category.js';
 import { protect } from '../middleware/auth.js';
 
 const router = express.Router();
 
 // @route   GET /api/dashboard
-// @desc    Get dashboard statistics
+// @desc    Get dashboard statistics from MongoDB
 // @access  Private
 router.get('/', protect, async (req, res, next) => {
   try {
@@ -17,17 +18,22 @@ router.get('/', protect, async (req, res, next) => {
     const startOfMonth = new Date(now.getFullYear(), now.getMonth(), 1);
     const startOfDay = new Date(now.getFullYear(), now.getMonth(), now.getDate());
 
-    // Run all queries in parallel
     const [
       totalOrders,
       monthlyOrders,
       todayOrders,
+      pendingOrders,
+      completedOrders,
       totalEnquiries,
       newEnquiries,
+      pendingEnquiries,
       totalCustomers,
       totalProducts,
+      activeProducts,
+      totalCategories,
       revenueResult,
       monthlyRevenueResult,
+      paymentsReceivedResult,
       pendingPayments,
       recentOrders,
       recentEnquiries,
@@ -36,10 +42,27 @@ router.get('/', protect, async (req, res, next) => {
       Order.countDocuments(),
       Order.countDocuments({ createdAt: { $gte: startOfMonth } }),
       Order.countDocuments({ createdAt: { $gte: startOfDay } }),
+      Order.countDocuments({
+        orderStatus: {
+          $in: [
+            'enquiry_received',
+            'quotation_sent',
+            'confirmed',
+            'advance_payment_received',
+            'in_production',
+            'ready_dispatch',
+            'shipped',
+          ],
+        },
+      }),
+      Order.countDocuments({ orderStatus: 'delivered' }),
       Enquiry.countDocuments(),
       Enquiry.countDocuments({ status: 'new' }),
+      Enquiry.countDocuments({ status: { $in: ['new', 'contacted', 'reviewed', 'quoted'] } }),
       Customer.countDocuments(),
+      Product.countDocuments(),
       Product.countDocuments({ isActive: true }),
+      Category.countDocuments({ isActive: true }),
       Order.aggregate([
         { $match: { paymentStatus: { $in: ['paid', 'partial'] } } },
         { $group: { _id: null, total: { $sum: '$amountPaid' } } },
@@ -47,6 +70,10 @@ router.get('/', protect, async (req, res, next) => {
       Order.aggregate([
         { $match: { createdAt: { $gte: startOfMonth }, paymentStatus: { $in: ['paid', 'partial'] } } },
         { $group: { _id: null, total: { $sum: '$amountPaid' } } },
+      ]),
+      Payment.aggregate([
+        { $match: { status: 'successful' } },
+        { $group: { _id: null, total: { $sum: '$amount' } } },
       ]),
       Order.aggregate([
         { $match: { paymentStatus: { $in: ['unpaid', 'partial'] } } },
@@ -66,12 +93,18 @@ router.get('/', protect, async (req, res, next) => {
           totalOrders,
           monthlyOrders,
           todayOrders,
+          pendingOrders,
+          completedOrders,
           totalEnquiries,
           newEnquiries,
+          pendingEnquiries,
           totalCustomers,
           totalProducts,
+          activeProducts,
+          totalCategories,
           totalRevenue: revenueResult[0]?.total || 0,
           monthlyRevenue: monthlyRevenueResult[0]?.total || 0,
+          paymentsReceived: paymentsReceivedResult[0]?.total || 0,
           pendingPayments: pendingPayments[0]?.total || 0,
         },
         orderStatusBreakdown: orderStatusCounts.reduce((acc, cur) => {

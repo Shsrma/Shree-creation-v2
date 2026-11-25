@@ -7,19 +7,28 @@ import { loginValidation, validate } from '../middleware/validate.js';
 
 const router = express.Router();
 
-// Generate JWT token
-const generateToken = (id) => {
-  return jwt.sign({ id }, process.env.JWT_SECRET, {
-    expiresIn: process.env.JWT_EXPIRE || '7d',
-  });
+const generateToken = (id, expiresIn = process.env.JWT_EXPIRE || '7d') => {
+  return jwt.sign({ id }, process.env.JWT_SECRET, { expiresIn });
+};
+
+const getCookieOptions = (rememberMe = false) => {
+  const isProd = process.env.NODE_ENV === 'production';
+  const maxAge = rememberMe ? 30 * 24 * 60 * 60 * 1000 : 24 * 60 * 60 * 1000;
+  return {
+    httpOnly: true,
+    secure: isProd,
+    sameSite: isProd ? 'none' : 'lax',
+    maxAge,
+    path: '/',
+  };
 };
 
 // @route   POST /api/auth/login
-// @desc    Admin login
+// @desc    Admin login (sets HttpOnly cookie and returns token for API clients)
 // @access  Public
 router.post('/login', authLimiter, loginValidation, validate, async (req, res, next) => {
   try {
-    const { email, password } = req.body;
+    const { email, password, rememberMe = false } = req.body;
 
     const admin = await Admin.findOne({ email }).select('+password');
     if (!admin) {
@@ -38,7 +47,8 @@ router.post('/login', authLimiter, loginValidation, validate, async (req, res, n
     admin.lastLogin = new Date();
     await admin.save();
 
-    const token = generateToken(admin._id);
+    const token = generateToken(admin._id, rememberMe ? '30d' : process.env.JWT_EXPIRE || '7d');
+    res.cookie('token', token, getCookieOptions(rememberMe));
 
     res.status(200).json({
       success: true,
@@ -59,6 +69,20 @@ router.post('/login', authLimiter, loginValidation, validate, async (req, res, n
   }
 });
 
+// @route   POST /api/auth/logout
+// @desc    Logout admin & clear HttpOnly cookie
+// @access  Public
+router.post('/logout', (req, res) => {
+  const isProd = process.env.NODE_ENV === 'production';
+  res.clearCookie('token', {
+    httpOnly: true,
+    secure: isProd,
+    sameSite: isProd ? 'none' : 'lax',
+    path: '/',
+  });
+  res.status(200).json({ success: true, message: 'Logged out successfully' });
+});
+
 // @route   GET /api/auth/me
 // @desc    Get current admin profile
 // @access  Private
@@ -67,6 +91,29 @@ router.get('/me', protect, async (req, res, next) => {
     const admin = await Admin.findById(req.admin._id);
     res.status(200).json({
       success: true,
+      data: admin,
+    });
+  } catch (error) {
+    next(error);
+  }
+});
+
+// @route   PUT /api/auth/profile
+// @desc    Update current admin profile
+// @access  Private
+router.put('/profile', protect, async (req, res, next) => {
+  try {
+    const { name, email } = req.body;
+    const admin = await Admin.findById(req.admin._id);
+    if (!admin) return res.status(404).json({ success: false, message: 'Admin not found' });
+
+    if (name) admin.name = name.trim();
+    if (email) admin.email = email.trim().toLowerCase();
+    await admin.save();
+
+    res.status(200).json({
+      success: true,
+      message: 'Profile updated successfully',
       data: admin,
     });
   } catch (error) {

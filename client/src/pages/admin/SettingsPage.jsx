@@ -1,15 +1,15 @@
 import React, { useState, useEffect } from 'react';
 import api from '../../services/api';
 import { useSettings } from '../../context/SettingsContext';
-import { useLanguage } from '../../context/LanguageContext';
-import { Settings, Save, CheckCircle2, AlertCircle } from 'lucide-react';
+import { AdminLocationPicker } from '../../components/admin/AdminLocationPicker';
+import { Save, CheckCircle2, AlertCircle, Clock, Upload } from 'lucide-react';
 
 export const SettingsPage = () => {
   const { settings, fetchSettings } = useSettings();
-  const { language } = useLanguage();
 
   const [formData, setFormData] = useState({ ...settings });
   const [saving, setSaving] = useState(false);
+  const [uploadingLogo, setUploadingLogo] = useState(false);
   const [successMsg, setSuccessMsg] = useState('');
   const [errorMsg, setErrorMsg] = useState('');
 
@@ -18,12 +18,43 @@ export const SettingsPage = () => {
       setFormData({
         ...settings,
         address: { ...(settings.address || {}) },
+        location: { ...(settings.location || {}) },
         gst: { ...(settings.gst || {}) },
         heroBanner: { ...(settings.heroBanner || {}) },
+        socialMedia: { ...(settings.socialMedia || {}) },
         businessHours: settings.businessHours || [],
       });
     }
   }, [settings]);
+
+  const handleLogoUpload = async (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setUploadingLogo(true);
+    const data = new FormData();
+    data.append('image', file);
+    try {
+      const res = await api.post('/upload/single', data, {
+        headers: { 'Content-Type': 'multipart/form-data' },
+      });
+      if (res.data?.success && res.data?.data) {
+        setFormData((prev) => ({
+          ...prev,
+          logo: { url: res.data.data.url, publicId: res.data.data.publicId },
+        }));
+      }
+    } catch {
+      setErrorMsg('Logo upload failed. Check Cloudinary credentials or paste a logo URL.');
+    } finally {
+      setUploadingLogo(false);
+    }
+  };
+
+  const handleHoursChange = (index, field, value) => {
+    const updated = [...(formData.businessHours || [])];
+    updated[index] = { ...updated[index], [field]: value };
+    setFormData((prev) => ({ ...prev, businessHours: updated }));
+  };
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -34,8 +65,8 @@ export const SettingsPage = () => {
     try {
       const res = await api.put('/settings', formData);
       if (res.data?.success) {
-        setSuccessMsg('Business settings successfully updated!');
-        fetchSettings();
+        setSuccessMsg('Business settings successfully saved to MongoDB!');
+        await fetchSettings();
       }
     } catch (err) {
       setErrorMsg(err.response?.data?.message || 'Failed to update settings');
@@ -47,9 +78,9 @@ export const SettingsPage = () => {
   return (
     <div className="space-y-6 max-w-4xl">
       <div>
-        <h1 className="text-2xl font-black text-white">Business Settings & Branding</h1>
+        <h1 className="text-2xl font-black text-white">Business Settings, Location & Branding</h1>
         <p className="text-xs text-slate-400 mt-1">
-          Configure business contact numbers, workshop address, GSTIN, business hours, and bilingual website copy.
+          Configure business details, phone numbers, Google Maps location, GSTIN, opening hours, and bilingual copy.
         </p>
       </div>
 
@@ -68,17 +99,82 @@ export const SettingsPage = () => {
       )}
 
       <form onSubmit={handleSubmit} className="space-y-8 text-xs">
-        {/* Contact Information */}
+        {/* Brand Identity */}
         <div className="bg-slate-900 border border-slate-800 rounded-2xl p-6 space-y-4">
           <h2 className="text-sm font-bold text-white uppercase tracking-wider">
-            Direct Contact & Communication
+            Brand Identity & Descriptions
           </h2>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
-              <label className="block text-slate-300 font-semibold mb-1">
-                Business Phone (Incoming Calls) *
+              <label className="block text-slate-300 font-semibold mb-1">Business Name (English)</label>
+              <input
+                type="text"
+                value={formData.businessName || ''}
+                onChange={(e) => setFormData({ ...formData, businessName: e.target.value })}
+                className="w-full bg-slate-950 border border-slate-800 rounded-lg p-2.5 text-white"
+              />
+            </div>
+            <div>
+              <label className="block text-slate-300 font-semibold mb-1">Business Name (Hindi)</label>
+              <input
+                type="text"
+                value={formData.businessNameHi || ''}
+                onChange={(e) => setFormData({ ...formData, businessNameHi: e.target.value })}
+                className="w-full bg-slate-950 border border-slate-800 rounded-lg p-2.5 text-white"
+              />
+            </div>
+          </div>
+
+          <div>
+            <label className="block text-slate-300 font-semibold mb-1">Website Logo</label>
+            <div className="flex gap-2 items-center">
+              <input
+                type="url"
+                value={formData.logo?.url || ''}
+                onChange={(e) => setFormData({ ...formData, logo: { ...(formData.logo || {}), url: e.target.value } })}
+                placeholder="https://..."
+                className="flex-1 bg-slate-950 border border-slate-800 rounded-lg p-2.5 text-white"
+              />
+              <label className="cursor-pointer bg-slate-800 hover:bg-slate-700 px-3 py-2.5 rounded-lg border border-slate-700 flex items-center gap-1.5">
+                <Upload className="w-3.5 h-3.5 text-amber-400" />
+                <span>{uploadingLogo ? 'Uploading...' : 'Upload Logo'}</span>
+                <input type="file" accept="image/*" onChange={handleLogoUpload} className="hidden" />
               </label>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div>
+              <label className="block text-slate-300 font-semibold mb-1">Website Description (English)</label>
+              <textarea
+                rows="2"
+                value={formData.websiteDescription || ''}
+                onChange={(e) => setFormData({ ...formData, websiteDescription: e.target.value })}
+                className="w-full bg-slate-950 border border-slate-800 rounded-lg p-2.5 text-white"
+              />
+            </div>
+            <div>
+              <label className="block text-slate-300 font-semibold mb-1">Website Description (Hindi)</label>
+              <textarea
+                rows="2"
+                value={formData.websiteDescriptionHi || ''}
+                onChange={(e) => setFormData({ ...formData, websiteDescriptionHi: e.target.value })}
+                className="w-full bg-slate-950 border border-slate-800 rounded-lg p-2.5 text-white"
+              />
+            </div>
+          </div>
+        </div>
+
+        {/* Contact Information */}
+        <div className="bg-slate-900 border border-slate-800 rounded-2xl p-6 space-y-4">
+          <h2 className="text-sm font-bold text-white uppercase tracking-wider">
+            Direct Contact & Social Media
+          </h2>
+
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+            <div>
+              <label className="block text-slate-300 font-semibold mb-1">Business Phone *</label>
               <input
                 type="text"
                 required
@@ -86,15 +182,10 @@ export const SettingsPage = () => {
                 onChange={(e) => setFormData({ ...formData, phone: e.target.value })}
                 className="w-full bg-slate-950 border border-slate-800 rounded-lg p-2.5 text-white font-mono"
               />
-              <span className="text-[10px] text-slate-500 mt-1 block">
-                Displayed in header, footer, and direct-call buttons.
-              </span>
             </div>
 
             <div>
-              <label className="block text-slate-300 font-semibold mb-1">
-                WhatsApp Business Number *
-              </label>
+              <label className="block text-slate-300 font-semibold mb-1">WhatsApp Number *</label>
               <input
                 type="text"
                 required
@@ -102,15 +193,10 @@ export const SettingsPage = () => {
                 onChange={(e) => setFormData({ ...formData, whatsappNumber: e.target.value })}
                 className="w-full bg-slate-950 border border-slate-800 rounded-lg p-2.5 text-white font-mono"
               />
-              <span className="text-[10px] text-slate-500 mt-1 block">
-                All website WhatsApp buttons redirect to this number.
-              </span>
             </div>
 
             <div>
-              <label className="block text-slate-300 font-semibold mb-1">
-                Official Email
-              </label>
+              <label className="block text-slate-300 font-semibold mb-1">Official Email</label>
               <input
                 type="email"
                 value={formData.email || ''}
@@ -118,16 +204,36 @@ export const SettingsPage = () => {
                 className="w-full bg-slate-950 border border-slate-800 rounded-lg p-2.5 text-white"
               />
             </div>
+          </div>
 
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-2">
             <div>
-              <label className="block text-slate-300 font-semibold mb-1">
-                Google Maps Embed / Location Link
-              </label>
+              <label className="block text-slate-300 font-semibold mb-1">Instagram URL</label>
               <input
                 type="url"
-                value={formData.googleMapsLink || ''}
-                onChange={(e) => setFormData({ ...formData, googleMapsLink: e.target.value })}
-                placeholder="https://maps.google.com/..."
+                value={formData.socialMedia?.instagram || ''}
+                onChange={(e) =>
+                  setFormData({
+                    ...formData,
+                    socialMedia: { ...(formData.socialMedia || {}), instagram: e.target.value },
+                  })
+                }
+                placeholder="https://instagram.com/..."
+                className="w-full bg-slate-950 border border-slate-800 rounded-lg p-2.5 text-white"
+              />
+            </div>
+            <div>
+              <label className="block text-slate-300 font-semibold mb-1">Facebook URL</label>
+              <input
+                type="url"
+                value={formData.socialMedia?.facebook || ''}
+                onChange={(e) =>
+                  setFormData({
+                    ...formData,
+                    socialMedia: { ...(formData.socialMedia || {}), facebook: e.target.value },
+                  })
+                }
+                placeholder="https://facebook.com/..."
                 className="w-full bg-slate-950 border border-slate-800 rounded-lg p-2.5 text-white"
               />
             </div>
@@ -137,14 +243,12 @@ export const SettingsPage = () => {
         {/* Address Information */}
         <div className="bg-slate-900 border border-slate-800 rounded-2xl p-6 space-y-4">
           <h2 className="text-sm font-bold text-white uppercase tracking-wider">
-            Workshop & Office Location
+            Workshop & Office Address
           </h2>
 
           <div className="space-y-4">
             <div>
-              <label className="block text-slate-300 font-semibold mb-1">
-                Full Address (English) *
-              </label>
+              <label className="block text-slate-300 font-semibold mb-1">Full Address (English) *</label>
               <textarea
                 rows="2"
                 required
@@ -160,9 +264,7 @@ export const SettingsPage = () => {
             </div>
 
             <div>
-              <label className="block text-slate-300 font-semibold mb-1">
-                Full Address (Hindi)
-              </label>
+              <label className="block text-slate-300 font-semibold mb-1">Full Address (Hindi)</label>
               <textarea
                 rows="2"
                 value={formData.address?.fullAddressHi || ''}
@@ -225,6 +327,51 @@ export const SettingsPage = () => {
           </div>
         </div>
 
+        {/* Dedicated Location Management & Google Maps Picker */}
+        <AdminLocationPicker
+          formData={formData}
+          setFormData={setFormData}
+          savedSettings={settings}
+        />
+
+        {/* Opening Hours */}
+        <div className="bg-slate-900 border border-slate-800 rounded-2xl p-6 space-y-4">
+          <h2 className="text-sm font-bold text-white uppercase tracking-wider flex items-center gap-2">
+            <Clock className="w-4 h-4 text-amber-400" />
+            <span>Opening Hours</span>
+          </h2>
+          <div className="space-y-2">
+            {(formData.businessHours || []).map((bh, idx) => (
+              <div key={idx} className="grid grid-cols-1 sm:grid-cols-4 gap-2 items-center bg-slate-950 p-2.5 rounded-xl border border-slate-800">
+                <span className="font-semibold text-white">{bh.day}</span>
+                <input
+                  type="text"
+                  value={bh.open}
+                  disabled={bh.isClosed}
+                  onChange={(e) => handleHoursChange(idx, 'open', e.target.value)}
+                  className="bg-slate-900 border border-slate-800 rounded-lg px-2.5 py-1.5 text-white disabled:opacity-40"
+                />
+                <input
+                  type="text"
+                  value={bh.close}
+                  disabled={bh.isClosed}
+                  onChange={(e) => handleHoursChange(idx, 'close', e.target.value)}
+                  className="bg-slate-900 border border-slate-800 rounded-lg px-2.5 py-1.5 text-white disabled:opacity-40"
+                />
+                <label className="flex items-center gap-2 cursor-pointer text-slate-300">
+                  <input
+                    type="checkbox"
+                    checked={!!bh.isClosed}
+                    onChange={(e) => handleHoursChange(idx, 'isClosed', e.target.checked)}
+                    className="rounded bg-slate-900 border-slate-700 text-amber-500"
+                  />
+                  <span>Closed</span>
+                </label>
+              </div>
+            ))}
+          </div>
+        </div>
+
         {/* GST Details */}
         <div className="bg-slate-900 border border-slate-800 rounded-2xl p-6 space-y-4">
           <h2 className="text-sm font-bold text-white uppercase tracking-wider">
@@ -233,9 +380,7 @@ export const SettingsPage = () => {
 
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
             <div>
-              <label className="block text-slate-300 font-semibold mb-1">
-                GSTIN Number
-              </label>
+              <label className="block text-slate-300 font-semibold mb-1">GSTIN Number</label>
               <input
                 type="text"
                 value={formData.gst?.gstin || ''}
@@ -250,9 +395,7 @@ export const SettingsPage = () => {
             </div>
 
             <div>
-              <label className="block text-slate-300 font-semibold mb-1">
-                Business Legal Name
-              </label>
+              <label className="block text-slate-300 font-semibold mb-1">Business Legal Name</label>
               <input
                 type="text"
                 value={formData.gst?.businessLegalName || ''}
@@ -267,9 +410,7 @@ export const SettingsPage = () => {
             </div>
 
             <div>
-              <label className="block text-slate-300 font-semibold mb-1">
-                Default GST Rate (%)
-              </label>
+              <label className="block text-slate-300 font-semibold mb-1">Default GST Rate (%)</label>
               <input
                 type="number"
                 value={formData.gst?.defaultTaxRate || 18}

@@ -149,7 +149,7 @@ export const EnquiriesManagerPage = () => {
 
         {/* Filter status pills */}
         <div className="flex items-center gap-1.5 overflow-x-auto text-xs">
-          {['', 'new', 'reviewed', 'quoted', 'converted', 'closed'].map((st) => (
+          {['', 'new', 'contacted', 'quoted', 'converted', 'rejected'].map((st) => (
             <button
               key={st}
               onClick={() => setStatusFilter(st)}
@@ -379,7 +379,7 @@ export const EnquiriesManagerPage = () => {
                   Update Lead Status
                 </label>
                 <div className="flex flex-wrap gap-1.5">
-                  {['reviewed', 'quoted', 'closed'].map((st) => (
+                  {['new', 'contacted', 'quoted', 'rejected'].map((st) => (
                     <button
                       key={st}
                       onClick={() => handleUpdateStatus(st)}

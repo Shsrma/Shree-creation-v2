@@ -20,6 +20,7 @@ export const DashboardPage = () => {
   const { language, t } = useLanguage();
   const [dashboardData, setDashboardData] = useState(null);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
 
   useEffect(() => {
     api
@@ -27,33 +28,12 @@ export const DashboardPage = () => {
       .then((res) => {
         if (res.data?.success) {
           setDashboardData(res.data.data);
+        } else {
+          setError('Could not load dashboard metrics.');
         }
       })
       .catch((err) => {
-        console.warn('Dashboard fetch error:', err);
-        // Fallback demo state
-        setDashboardData({
-          stats: {
-            totalRevenue: 245000,
-            monthlyRevenue: 68500,
-            pendingPayments: 42000,
-            totalOrders: 48,
-            monthlyOrders: 14,
-            todayOrders: 3,
-            totalEnquiries: 32,
-            newEnquiries: 5,
-            totalCustomers: 41,
-            totalProducts: 18,
-          },
-          orderStatusBreakdown: {
-            in_production: 6,
-            confirmed: 4,
-            ready_dispatch: 3,
-            delivered: 31,
-          },
-          recentOrders: [],
-          recentEnquiries: [],
-        });
+        setError(err.response?.data?.message || 'Failed to load dashboard data from MongoDB.');
       })
       .finally(() => setLoading(false));
   }, []);
@@ -88,18 +68,25 @@ export const DashboardPage = () => {
         </div>
       </div>
 
+      {error && (
+        <div className="p-3 rounded-xl bg-rose-500/10 border border-rose-500/20 text-rose-400 text-xs flex items-center gap-2">
+          <AlertCircle className="w-4 h-4 shrink-0" />
+          <span>{error}</span>
+        </div>
+      )}
+
       {/* KPI Stats Grid */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        {/* Total Revenue */}
+        {/* Payments Received */}
         <div className="bg-slate-900 border border-slate-800 p-5 rounded-2xl relative overflow-hidden">
           <div className="flex items-center justify-between text-xs text-slate-400 mb-2">
-            <span>{t('totalRevenue')}</span>
+            <span>Payments Received</span>
             <div className="w-8 h-8 rounded-lg bg-emerald-500/10 text-emerald-400 flex items-center justify-center">
               <TrendingUp className="w-4 h-4" />
             </div>
           </div>
           <div className="text-2xl font-black text-white">
-            {formatCurrency(stats.totalRevenue || 0)}
+            {formatCurrency(stats.paymentsReceived || stats.totalRevenue || 0)}
           </div>
           <div className="text-[11px] text-emerald-400 mt-2 font-medium">
             This Month: {formatCurrency(stats.monthlyRevenue || 0)}
@@ -118,36 +105,36 @@ export const DashboardPage = () => {
             {formatCurrency(stats.pendingPayments || 0)}
           </div>
           <div className="text-[11px] text-slate-400 mt-2">
-            Collect from active clients
+            Orders Pending: {stats.pendingOrders || 0} | Completed: {stats.completedOrders || 0}
           </div>
         </div>
 
-        {/* Total Orders */}
+        {/* Products & Categories */}
         <div className="bg-slate-900 border border-slate-800 p-5 rounded-2xl relative overflow-hidden">
           <div className="flex items-center justify-between text-xs text-slate-400 mb-2">
-            <span>Total Orders</span>
+            <span>Products & Categories</span>
             <div className="w-8 h-8 rounded-lg bg-cyan-500/10 text-cyan-400 flex items-center justify-center">
-              <ShoppingBag className="w-4 h-4" />
+              <Package className="w-4 h-4" />
             </div>
           </div>
           <div className="text-2xl font-black text-white">
-            {stats.totalOrders || 0}
+            {stats.activeProducts || 0} <span className="text-xs text-slate-400 font-normal">/ {stats.totalProducts || 0} total</span>
           </div>
           <div className="text-[11px] text-cyan-400 mt-2 font-medium">
-            {stats.todayOrders || 0} today | {stats.monthlyOrders || 0} this month
+            {stats.totalCategories || 0} Active Categories • {stats.totalOrders || 0} Orders
           </div>
         </div>
 
-        {/* New Enquiries */}
+        {/* New & Pending Enquiries */}
         <div className="bg-slate-900 border border-slate-800 p-5 rounded-2xl relative overflow-hidden">
           <div className="flex items-center justify-between text-xs text-slate-400 mb-2">
-            <span>New Enquiries</span>
+            <span>Enquiries (New / Pending)</span>
             <div className="w-8 h-8 rounded-lg bg-rose-500/10 text-rose-400 flex items-center justify-center">
               <Inbox className="w-4 h-4" />
             </div>
           </div>
           <div className="text-2xl font-black text-rose-400">
-            {stats.newEnquiries || 0}
+            {stats.newEnquiries || 0} <span className="text-xs text-slate-400 font-normal">/ {stats.pendingEnquiries || 0} pending</span>
           </div>
           <Link
             to="/admin/enquiries"

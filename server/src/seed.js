@@ -34,8 +34,8 @@ const seed = async () => {
     }
 
     // 1. Create default admin
-    const adminEmail = process.env.ADMIN_EMAIL || 'admin@shreecreation.com';
-    const adminPassword = process.env.ADMIN_PASSWORD || 'Admin@123456';
+    const adminEmail = process.env.ADMIN_EMAIL || '22tec2cs083@vgu.ac.in';
+    const adminPassword = process.env.ADMIN_PASSWORD || 'A12345678S';
 
     const admin = await Admin.create({
       name: 'Admin',

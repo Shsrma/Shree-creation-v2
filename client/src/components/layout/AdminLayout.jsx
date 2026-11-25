@@ -16,8 +16,10 @@ import {
   Menu,
   X,
   ExternalLink,
-  ShieldCheck,
   Languages,
+  Image as ImageIcon,
+  Users,
+  UserCheck,
 } from 'lucide-react';
 
 export const AdminLayout = ({ children }) => {
@@ -32,11 +34,14 @@ export const AdminLayout = ({ children }) => {
     { label: 'Dashboard', path: '/admin/dashboard', icon: LayoutDashboard },
     { label: 'Enquiries', path: '/admin/enquiries', icon: Inbox },
     { label: 'Orders', path: '/admin/orders', icon: ShoppingBag },
+    { label: 'Customers', path: '/admin/customers', icon: Users },
     { label: 'Products', path: '/admin/products', icon: Package },
     { label: 'Categories', path: '/admin/categories', icon: Layers },
+    { label: 'Gallery', path: '/admin/gallery', icon: ImageIcon },
     { label: 'Payments & UPI', path: '/admin/payments', icon: CreditCard },
     { label: 'Invoices & PDF', path: '/admin/invoices', icon: FileText },
     { label: 'Business Settings', path: '/admin/settings', icon: Settings },
+    { label: 'Admin Profile', path: '/admin/profile', icon: UserCheck },
   ];
 
   const handleLogout = () => {
@@ -113,7 +118,7 @@ export const AdminLayout = ({ children }) => {
                 {admin?.name || 'Administrator'}
               </span>
               <span className="text-[10px] text-slate-500 block truncate">
-                {admin?.email || 'admin@shreecreation.com'}
+                {admin?.email || '22tec2cs083@vgu.ac.in'}
               </span>
             </div>
           </div>

@@ -36,29 +36,44 @@ const businessSettingsSchema = new mongoose.Schema(
     },
     phone: {
       type: String,
-      default: '',
+      default: '+91 95490 04444',
     },
     whatsappNumber: {
       type: String,
-      default: '',
+      default: '+91 95490 04444',
     },
     email: {
       type: String,
-      default: '',
+      default: 'info@shreecreation.com',
     },
     address: {
-      street: { type: String, default: '' },
-      area: { type: String, default: '' },
-      city: { type: String, default: '' },
-      state: { type: String, default: '' },
-      pinCode: { type: String, default: '' },
+      street: { type: String, default: '215-A, 200 Feet Bypass Road' },
+      area: { type: String, default: 'Brij Mandal Colony, Jhotwara' },
+      city: { type: String, default: 'Jaipur' },
+      state: { type: String, default: 'Rajasthan' },
+      pinCode: { type: String, default: '302012' },
       country: { type: String, default: 'India' },
-      fullAddress: { type: String, default: '' },
-      fullAddressHi: { type: String, default: '' },
+      fullAddress: {
+        type: String,
+        default: '215-A, 200 Feet Bypass Road, Brij Mandal Colony, Jhotwara, Jaipur, Rajasthan, India – 302012',
+      },
+      fullAddressHi: {
+        type: String,
+        default: '215-A, 200 फीट बाईपास रोड, बृज मंडल कॉलोनी, झोटवाड़ा, जयपुर, राजस्थान, भारत – 302012',
+      },
     },
     googleMapsLink: {
       type: String,
-      default: '',
+      default: 'https://www.google.com/maps/dir/?api=1&destination=215-A%2C+200+Feet+Bypass+Road%2C+Brij+Mandal+Colony%2C+Jhotwara%2C+Jaipur%2C+Rajasthan+302012%2C+India',
+    },
+    location: {
+      latitude: { type: Number, default: 26.9565 },
+      longitude: { type: Number, default: 75.7448 },
+      googleMapsUrl: {
+        type: String,
+        default: 'https://www.google.com/maps/dir/?api=1&destination=215-A%2C+200+Feet+Bypass+Road%2C+Brij+Mandal+Colony%2C+Jhotwara%2C+Jaipur%2C+Rajasthan+302012%2C+India',
+      },
+      placeId: { type: String, default: '' },
     },
     businessHours: {
       type: [businessHoursSchema],

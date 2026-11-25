@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import api from '../../services/api';
 import { useLanguage } from '../../context/LanguageContext';
 import { useSettings } from '../../context/SettingsContext';
@@ -28,11 +28,28 @@ export const EnquiryModal = ({ isOpen, onClose, initialData = {} }) => {
     description: initialData.productName ? `Inquiring about ${initialData.productName}` : '',
   });
 
+  const [categories, setCategories] = useState([]);
   const [referenceImages, setReferenceImages] = useState([]);
   const [uploading, setUploading] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [submitted, setSubmitted] = useState(false);
   const [errorMsg, setErrorMsg] = useState('');
+
+  useEffect(() => {
+    if (!isOpen) return;
+    api
+      .get('/categories?active=true')
+      .then((res) => {
+        if (res.data?.success && Array.isArray(res.data.data)) {
+          setCategories(res.data.data);
+          setFormData((prev) => ({
+            ...prev,
+            category: prev.category || initialData.category || res.data.data[0]?._id || '',
+          }));
+        }
+      })
+      .catch(() => {});
+  }, [isOpen]);
 
   if (!isOpen) return null;
 
@@ -207,6 +224,26 @@ export const EnquiryModal = ({ isOpen, onClose, initialData = {} }) => {
                     className="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-white placeholder-slate-500 focus:outline-none focus:border-amber-500"
                   />
                 </div>
+              </div>
+
+              <div>
+                <label className="block text-slate-300 font-medium mb-1">
+                  {t('selectCategory')} *
+                </label>
+                <select
+                  name="category"
+                  required
+                  value={formData.category}
+                  onChange={handleChange}
+                  className="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-white focus:outline-none focus:border-amber-500"
+                >
+                  <option value="">-- Select Category --</option>
+                  {categories.map((cat) => (
+                    <option key={cat._id} value={cat._id}>
+                      {language === 'hi' && cat.nameHi ? cat.nameHi : cat.name}
+                    </option>
+                  ))}
+                </select>
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">

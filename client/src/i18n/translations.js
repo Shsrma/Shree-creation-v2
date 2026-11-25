@@ -18,9 +18,7 @@ export const translations = {
     heroSubtitle: 'Transform your brand with ultra-bright LED boards, customized neon signs, acrylic 3D letters, and precision CNC/laser cutting craft.',
     exploreCatalog: 'Explore Products',
     customEnquiry: 'Custom Enquiry',
-    experienceYears: '10+ Years Craftsmanship',
-    projectsCompleted: '2,500+ Projects Delivered',
-    ratingScore: '4.9/5 Customer Rating',
+    trackOrder: 'Track Order',
     
     // Categories
     allCategories: 'All Categories',
@@ -112,9 +110,7 @@ export const translations = {
     heroSubtitle: 'अल्ट्रा-ब्राइट एलईडी बोर्ड, कस्टम नियॉन साइन, 3D एक्रिलिक लेटर्स और आधुनिक लेजर कटिंग से अपने ब्रांड को नई पहचान दें।',
     exploreCatalog: 'उत्पाद देखें',
     customEnquiry: 'कस्टम पूछताछ',
-    experienceYears: '10+ वर्षों का अनुभव',
-    projectsCompleted: '2,500+ सफल प्रोजेक्ट्स',
-    ratingScore: '4.9/5 ग्राहक संतुष्टि',
+    trackOrder: 'ऑर्डर ट्रैक करें',
     
     // Categories
     allCategories: 'सभी श्रेणियां',

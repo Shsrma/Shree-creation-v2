@@ -7,6 +7,62 @@ import { validateObjectId, orderValidation, validate } from '../middleware/valid
 
 const router = express.Router();
 
+// @route   POST /api/orders/track
+// @desc    Public customer order tracking (verifies orderNumber + last 4+ digits of mobile)
+// @access  Public
+router.post('/track', async (req, res, next) => {
+  try {
+    const { orderNumber, mobileVerification } = req.body;
+    if (!orderNumber || !mobileVerification) {
+      return res.status(400).json({
+        success: false,
+        message: 'Order ID and mobile verification digits are required',
+      });
+    }
+
+    const cleanDigits = String(mobileVerification).replace(/\D/g, '');
+    if (cleanDigits.length < 4) {
+      return res.status(400).json({
+        success: false,
+        message: 'Please enter at least the last 4 digits of your mobile number',
+      });
+    }
+
+    const order = await Order.findOne({ orderNumber: orderNumber.trim().toUpperCase() }).lean();
+    if (!order) {
+      return res.status(404).json({ success: false, message: 'Order not found' });
+    }
+
+    const orderPhoneDigits = String(order.customer?.mobileNumber || '').replace(/\D/g, '');
+    if (!orderPhoneDigits.endsWith(cleanDigits)) {
+      return res.status(403).json({
+        success: false,
+        message: 'Verification failed. Mobile number does not match this order.',
+      });
+    }
+
+    // Return only non-private tracking data
+    res.status(200).json({
+      success: true,
+      data: {
+        orderNumber: order.orderNumber,
+        orderDate: order.createdAt,
+        lastUpdated: order.updatedAt,
+        orderStatus: order.orderStatus,
+        paymentStatus: order.paymentStatus,
+        expectedDeliveryDate: order.expectedDeliveryDate,
+        products: (order.items || []).map((item) => ({
+          productName: item.productName,
+          quantity: item.quantity,
+          specifications: item.specifications,
+        })),
+      },
+    });
+  } catch (error) {
+    next(error);
+  }
+});
+
 // @route   GET /api/orders
 // @desc    Get all orders
 // @access  Private

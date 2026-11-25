@@ -1,7 +1,8 @@
 import React from 'react';
 import { useLanguage } from '../../context/LanguageContext';
 import { useSettings } from '../../context/SettingsContext';
-import { buildTelLink, buildWhatsAppLink } from '../../utils/formatters';
+import { buildTelLink, buildWhatsAppLink, buildGoogleMapsDirectionsUrl } from '../../utils/formatters';
+import { GoogleMapWidget } from '../../components/public/GoogleMapWidget';
 import {
   Sparkles,
   Phone,
@@ -9,10 +10,9 @@ import {
   MapPin,
   Clock,
   ShieldCheck,
-  Zap,
   MessageCircle,
   ExternalLink,
-  Award,
+  Navigation,
 } from 'lucide-react';
 
 export const AboutContactPage = () => {
@@ -40,23 +40,23 @@ export const AboutContactPage = () => {
           </p>
         </div>
 
-        {/* Capability Stats */}
+        {/* Capability Highlights */}
         <div className="grid grid-cols-2 md:grid-cols-4 gap-6">
           <div className="bg-slate-900 border border-slate-800 p-6 rounded-2xl text-center space-y-2">
-            <div className="text-3xl sm:text-4xl font-black text-amber-400">10+</div>
-            <div className="text-xs font-semibold text-slate-300">Years Industry Experience</div>
+            <div className="text-lg sm:text-xl font-black text-amber-400">CO2 & Fiber Laser</div>
+            <div className="text-xs font-semibold text-slate-300">Precision Cutting & Engraving</div>
           </div>
           <div className="bg-slate-900 border border-slate-800 p-6 rounded-2xl text-center space-y-2">
-            <div className="text-3xl sm:text-4xl font-black text-amber-400">2,500+</div>
-            <div className="text-xs font-semibold text-slate-300">Signboards Fabricated</div>
+            <div className="text-lg sm:text-xl font-black text-amber-400">LED & Neon</div>
+            <div className="text-xs font-semibold text-slate-300">Custom Illuminated Signage</div>
           </div>
           <div className="bg-slate-900 border border-slate-800 p-6 rounded-2xl text-center space-y-2">
-            <div className="text-3xl sm:text-4xl font-black text-amber-400">0.1 mm</div>
-            <div className="text-xs font-semibold text-slate-300">Laser Cutting Tolerance</div>
+            <div className="text-lg sm:text-xl font-black text-amber-400">SS & Acrylic</div>
+            <div className="text-xs font-semibold text-slate-300">3D Letters & Name Plates</div>
           </div>
           <div className="bg-slate-900 border border-slate-800 p-6 rounded-2xl text-center space-y-2">
-            <div className="text-3xl sm:text-4xl font-black text-amber-400">100%</div>
-            <div className="text-xs font-semibold text-slate-300">In-House Manufacturing</div>
+            <div className="text-lg sm:text-xl font-black text-amber-400">Jaipur Workshop</div>
+            <div className="text-xs font-semibold text-slate-300">In-House Fabrication</div>
           </div>
         </div>
 
@@ -72,15 +72,20 @@ export const AboutContactPage = () => {
             </div>
 
             <div className="space-y-4 text-xs">
-              <div className="flex items-start gap-3 p-3.5 rounded-xl bg-slate-950 border border-slate-800">
-                <MapPin className="w-5 h-5 text-amber-400 shrink-0 mt-0.5" />
+              <a
+                href={buildGoogleMapsDirectionsUrl(settings)}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="flex items-start gap-3 p-3.5 rounded-xl bg-slate-950 border border-slate-800 hover:border-amber-500/50 transition-colors group"
+              >
+                <MapPin className="w-5 h-5 text-amber-400 shrink-0 mt-0.5 group-hover:scale-110 transition-transform" />
                 <div>
-                  <span className="font-bold text-white block mb-0.5">Workshop Address</span>
-                  <span className="text-slate-300 leading-relaxed block">
+                  <span className="font-bold text-white block mb-0.5">Workshop Address (Click for Directions)</span>
+                  <span className="text-slate-300 leading-relaxed block group-hover:text-amber-400 transition-colors">
                     {language === 'hi' ? settings.address?.fullAddressHi : settings.address?.fullAddress}
                   </span>
                 </div>
-              </div>
+              </a>
 
               <div className="flex items-center gap-3 p-3.5 rounded-xl bg-slate-950 border border-slate-800">
                 <Phone className="w-5 h-5 text-amber-400 shrink-0" />
@@ -158,20 +163,25 @@ export const AboutContactPage = () => {
               ))}
             </div>
 
-            {settings.googleMapsLink && (
-              <div className="pt-4 border-t border-slate-800">
-                <a
-                  href={settings.googleMapsLink}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="w-full bg-slate-800 hover:bg-slate-700 text-white font-bold py-3 rounded-xl text-center flex items-center justify-center gap-2 text-xs border border-slate-700 transition-colors"
-                >
-                  <span>Open Workshop Location in Google Maps</span>
-                  <ExternalLink className="w-4 h-4 text-amber-400" />
-                </a>
-              </div>
-            )}
+            <div className="pt-4 border-t border-slate-800">
+              <a
+                href={buildGoogleMapsDirectionsUrl(settings)}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="w-full bg-slate-800 hover:bg-slate-700 text-white font-bold py-3 rounded-xl text-center flex items-center justify-center gap-2 text-xs border border-slate-700 transition-colors"
+              >
+                <Navigation className="w-4 h-4 text-amber-400" />
+                <span>Get Directions on Google Maps</span>
+                <ExternalLink className="w-3.5 h-3.5 text-amber-400" />
+              </a>
+            </div>
           </div>
+        </div>
+
+        {/* Dedicated Google Maps Section */}
+        <div className="space-y-4">
+          <h2 className="text-2xl font-bold text-white">Find Us on Google Maps</h2>
+          <GoogleMapWidget />
         </div>
       </div>
     </div>

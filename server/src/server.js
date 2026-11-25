@@ -4,10 +4,12 @@ dotenv.config();
 import express from 'express';
 import cors from 'cors';
 import helmet from 'helmet';
+import cookieParser from 'cookie-parser';
 import mongoSanitize from 'express-mongo-sanitize';
 import connectDB from './config/db.js';
 import errorHandler from './middleware/errorHandler.js';
 import { generalLimiter } from './middleware/rateLimiter.js';
+import { ensureDefaultSeed } from './utils/ensureSeed.js';
 
 // Import route files (to be created next)
 import authRoutes from './routes/auth.js';
@@ -41,7 +43,8 @@ app.use(
   })
 );
 
-// ===== BODY PARSER =====
+// ===== BODY & COOKIE PARSER =====
+app.use(cookieParser());
 app.use(express.json({ limit: '10mb' }));
 app.use(express.urlencoded({ extended: true, limit: '10mb' }));
 
@@ -84,7 +87,10 @@ app.use(errorHandler);
 const startServer = async () => {
   try {
     // Connect to MongoDB
-    await connectDB();
+    const conn = await connectDB();
+    if (conn) {
+      await ensureDefaultSeed();
+    }
 
     app.listen(PORT, () => {
       console.log('═══════════════════════════════════════════');

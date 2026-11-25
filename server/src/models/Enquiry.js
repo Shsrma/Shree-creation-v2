@@ -74,7 +74,7 @@ const enquirySchema = new mongoose.Schema(
     },
     status: {
       type: String,
-      enum: ['new', 'reviewed', 'quoted', 'converted', 'closed'],
+      enum: ['new', 'contacted', 'reviewed', 'quoted', 'converted', 'rejected', 'closed'],
       default: 'new',
     },
     adminNotes: {

@@ -1,5 +1,6 @@
 import express from 'express';
 import Gallery from '../models/Gallery.js';
+import cloudinary from '../config/cloudinary.js';
 import { protect } from '../middleware/auth.js';
 import { validateObjectId, validate } from '../middleware/validate.js';
 
@@ -63,12 +64,21 @@ router.put('/:id', protect, validateObjectId(), validate, async (req, res, next)
 });
 
 // @route   DELETE /api/gallery/:id
-// @desc    Delete gallery item
+// @desc    Delete gallery item & Cloudinary image
 // @access  Private
 router.delete('/:id', protect, validateObjectId(), validate, async (req, res, next) => {
   try {
     const item = await Gallery.findByIdAndDelete(req.params.id);
     if (!item) return res.status(404).json({ success: false, message: 'Gallery item not found' });
+
+    if (item.image?.publicId) {
+      try {
+        await cloudinary.uploader.destroy(item.image.publicId);
+      } catch (err) {
+        console.warn(`Cloudinary cleanup failed for ${item.image.publicId}:`, err.message);
+      }
+    }
+
     res.status(200).json({ success: true, message: 'Gallery item deleted' });
   } catch (error) {
     next(error);

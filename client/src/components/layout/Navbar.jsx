@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { useLanguage } from '../../context/LanguageContext';
 import { useSettings } from '../../context/SettingsContext';
-import { buildTelLink, buildWhatsAppLink } from '../../utils/formatters';
+import { buildTelLink, buildWhatsAppLink, buildGoogleMapsDirectionsUrl } from '../../utils/formatters';
 import {
   Phone,
   MessageCircle,
@@ -11,6 +11,7 @@ import {
   Languages,
   ShieldCheck,
   Sparkles,
+  MapPin,
 } from 'lucide-react';
 
 export const Navbar = ({ onOpenEnquiry }) => {
@@ -22,8 +23,8 @@ export const Navbar = ({ onOpenEnquiry }) => {
   const navLinks = [
     { name: t('home'), path: '/' },
     { name: t('products'), path: '/products' },
-    { name: t('laserCutting'), path: '/products?category=laser-cutting' },
     { name: t('gallery'), path: '/gallery' },
+    { name: language === 'hi' ? 'ऑर्डर ट्रैक करें' : 'Track Order', path: '/track-order' },
     { name: t('aboutUs'), path: '/about' },
   ];
 
@@ -46,13 +47,23 @@ export const Navbar = ({ onOpenEnquiry }) => {
             GST: {settings.gst?.gstin || '08AAAAA0000A1Z5'}
           </span>
         </div>
-        <div className="flex items-center gap-4">
+        <div className="flex items-center gap-3 sm:gap-4">
+          <a
+            href={buildGoogleMapsDirectionsUrl(settings)}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="flex items-center gap-1 hover:underline"
+            title="View Workshop Location on Google Maps"
+          >
+            <MapPin className="w-3 h-3" />
+            <span className="hidden sm:inline">{language === 'hi' ? 'जयपुर लोकेशन' : 'Jaipur Map'}</span>
+          </a>
           <a
             href={buildTelLink(settings.phone)}
             className="flex items-center gap-1 hover:underline"
           >
             <Phone className="w-3 h-3" />
-            {settings.phone || '+91 98765 43210'}
+            {settings.phone || '+91 95490 04444'}
           </a>
           <button
             onClick={toggleLanguage}

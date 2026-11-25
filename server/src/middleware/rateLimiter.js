@@ -6,7 +6,7 @@ import rateLimit from 'express-rate-limit';
  */
 const generalLimiter = rateLimit({
   windowMs: 15 * 60 * 1000, // 15 minutes
-  max: 100,
+  max: process.env.NODE_ENV === 'production' ? 500 : 1000,
   message: {
     success: false,
     message: 'Too many requests from this IP. Please try again after 15 minutes.',
@@ -17,11 +17,11 @@ const generalLimiter = rateLimit({
 
 /**
  * Auth rate limiter (login/register)
- * 5 requests per 15 minutes
+ * 15 requests per 15 minutes
  */
 const authLimiter = rateLimit({
   windowMs: 15 * 60 * 1000, // 15 minutes
-  max: 5,
+  max: 15,
   message: {
     success: false,
     message: 'Too many login attempts. Please try again after 15 minutes.',

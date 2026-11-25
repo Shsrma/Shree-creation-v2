@@ -110,6 +110,7 @@ const orderSchema = new mongoose.Schema(
         'enquiry_received',
         'quotation_sent',
         'confirmed',
+        'advance_payment_received',
         'in_production',
         'ready_dispatch',
         'shipped',

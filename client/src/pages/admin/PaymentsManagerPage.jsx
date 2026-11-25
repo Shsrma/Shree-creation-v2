@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import api from '../../services/api';
 import { formatCurrency, formatDate } from '../../utils/formatters';
-import { CreditCard, Plus, Search, AlertCircle, X, CheckCircle2 } from 'lucide-react';
+import { Plus, Search, AlertCircle, X, Edit2, Trash2 } from 'lucide-react';
 
 const PAYMENT_METHODS = [
   { value: 'upi', label: 'UPI / QR Code' },
@@ -20,8 +20,9 @@ export const PaymentsManagerPage = () => {
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState('');
 
-  // Record Payment Modal
+  // Record / Edit Payment Modal
   const [isModalOpen, setIsModalOpen] = useState(false);
+  const [editingPayment, setEditingPayment] = useState(null);
   const [formData, setFormData] = useState({
     order: '',
     customerName: '',
@@ -73,13 +74,42 @@ export const PaymentsManagerPage = () => {
     }
 
     try {
-      const res = await api.post('/payments', formData);
+      const res = editingPayment
+        ? await api.put(`/payments/${editingPayment._id}`, formData)
+        : await api.post('/payments', formData);
       if (res.data?.success) {
         setIsModalOpen(false);
+        setEditingPayment(null);
         fetchPayments();
       }
     } catch (err) {
-      setErrorMsg(err.response?.data?.message || 'Failed to record payment');
+      setErrorMsg(err.response?.data?.message || 'Failed to save payment');
+    }
+  };
+
+  const handleOpenEdit = (p) => {
+    setEditingPayment(p);
+    setFormData({
+      order: p.order?._id || p.order || '',
+      customerName: p.customerName || '',
+      amount: p.amount || 0,
+      paymentMethod: p.paymentMethod || 'upi',
+      transactionId: p.transactionId || '',
+      referenceId: p.referenceId || '',
+      status: p.status || 'successful',
+      adminNotes: p.adminNotes || '',
+    });
+    setErrorMsg('');
+    setIsModalOpen(true);
+  };
+
+  const handleDeletePayment = async (id) => {
+    if (!window.confirm('Delete this payment record and recalculate order balance?')) return;
+    try {
+      await api.delete(`/payments/${id}`);
+      fetchPayments();
+    } catch {
+      alert('Failed to delete payment');
     }
   };
 
@@ -99,6 +129,7 @@ export const PaymentsManagerPage = () => {
 
         <button
           onClick={() => {
+            setEditingPayment(null);
             setFormData({
               order: orders[0]?._id || '',
               customerName: orders[0]?.customer?.name || '',
@@ -150,6 +181,7 @@ export const PaymentsManagerPage = () => {
                 <th className="py-3.5 px-4">Method</th>
                 <th className="py-3.5 px-4">Transaction / UTR #</th>
                 <th className="py-3.5 px-4">Status</th>
+                <th className="py-3.5 px-4 text-right">Actions</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-800/80">
@@ -182,6 +214,22 @@ export const PaymentsManagerPage = () => {
                     >
                       {p.status}
                     </span>
+                  </td>
+                  <td className="py-3 px-4 text-right space-x-2">
+                    <button
+                      onClick={() => handleOpenEdit(p)}
+                      className="p-1.5 rounded-lg bg-slate-800 text-slate-300 hover:text-white"
+                      title="Edit Payment"
+                    >
+                      <Edit2 className="w-3.5 h-3.5" />
+                    </button>
+                    <button
+                      onClick={() => handleDeletePayment(p._id)}
+                      className="p-1.5 rounded-lg bg-rose-500/10 text-rose-400 hover:bg-rose-500/20"
+                      title="Delete Payment"
+                    >
+                      <Trash2 className="w-3.5 h-3.5" />
+                    </button>
                   </td>
                 </tr>
               ))}

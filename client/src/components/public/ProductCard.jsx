@@ -1,4 +1,5 @@
 import React from 'react';
+import { Link } from 'react-router-dom';
 import { useLanguage } from '../../context/LanguageContext';
 import { useSettings } from '../../context/SettingsContext';
 import { formatCurrency, buildWhatsAppLink } from '../../utils/formatters';
@@ -10,6 +11,7 @@ export const ProductCard = ({ product, onSelect }) => {
 
   const title = language === 'hi' && product.nameHi ? product.nameHi : product.name;
   const description = language === 'hi' && product.descriptionHi ? product.descriptionHi : product.description;
+  const detailPath = `/products/${product.slug || product._id}`;
 
   const imageUrl =
     product.images?.[0]?.url ||
@@ -101,13 +103,13 @@ export const ProductCard = ({ product, onSelect }) => {
               <MessageCircle className="w-4 h-4 fill-white/10" />
             </a>
 
-            <button
-              onClick={() => onSelect(product)}
+            <Link
+              to={detailPath}
               className="p-2 bg-slate-800 hover:bg-amber-500 hover:text-slate-950 text-slate-200 rounded-lg transition-all"
-              title="View Specifications"
+              title="View Product Details"
             >
               <ArrowRight className="w-4 h-4" />
-            </button>
+            </Link>
           </div>
         </div>
       </div>

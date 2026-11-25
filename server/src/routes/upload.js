@@ -1,6 +1,6 @@
 import express from 'express';
 import { protect } from '../middleware/auth.js';
-import { uploadSingle, uploadMultiple } from '../middleware/upload.js';
+import { uploadSingle, uploadMultiple, uploadReferenceImages } from '../middleware/upload.js';
 import { uploadLimiter } from '../middleware/rateLimiter.js';
 import cloudinary from '../config/cloudinary.js';
 
@@ -56,7 +56,7 @@ router.post('/multiple', protect, uploadLimiter, (req, res, next) => {
 // @desc    Upload reference images for customer enquiry (public, max 5)
 // @access  Public
 router.post('/reference', uploadLimiter, (req, res, next) => {
-  uploadMultiple(req, res, (err) => {
+  uploadReferenceImages(req, res, (err) => {
     if (err) return next(err);
 
     if (!req.files || req.files.length === 0) {
@@ -77,19 +77,33 @@ router.post('/reference', uploadLimiter, (req, res, next) => {
   });
 });
 
-// @route   DELETE /api/upload/:publicId
-// @desc    Delete an image from Cloudinary
+// @route   DELETE /api/upload
+// @desc    Delete an image from Cloudinary by publicId in body
 // @access  Private
-router.delete('/:publicId', protect, async (req, res, next) => {
+router.delete('/', protect, async (req, res, next) => {
   try {
-    const { publicId } = req.params;
-    const result = await cloudinary.uploader.destroy(publicId);
-
-    if (result.result === 'ok') {
-      res.status(200).json({ success: true, message: 'Image deleted successfully' });
-    } else {
-      res.status(400).json({ success: false, message: 'Failed to delete image', data: result });
+    const { publicId } = req.body;
+    if (!publicId) {
+      return res.status(400).json({ success: false, message: 'publicId is required' });
     }
+    const result = await cloudinary.uploader.destroy(publicId);
+    res.status(200).json({ success: true, message: 'Image deleted successfully', data: result });
+  } catch (error) {
+    next(error);
+  }
+});
+
+// @route   DELETE /api/upload/*
+// @desc    Delete an image from Cloudinary (supports folder slashes)
+// @access  Private
+router.delete('/*', protect, async (req, res, next) => {
+  try {
+    const publicId = req.params[0];
+    if (!publicId) {
+      return res.status(400).json({ success: false, message: 'publicId is required' });
+    }
+    const result = await cloudinary.uploader.destroy(publicId);
+    res.status(200).json({ success: true, message: 'Image deleted successfully', data: result });
   } catch (error) {
     next(error);
   }

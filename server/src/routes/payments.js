@@ -7,6 +7,21 @@ import { validateObjectId, validate } from '../middleware/validate.js';
 
 const router = express.Router();
 
+/**
+ * Recalculate order.amountPaid from all successful payments linked to the order
+ */
+const recalculateOrderPayments = async (orderId) => {
+  if (!orderId) return null;
+  const order = await Order.findById(orderId);
+  if (!order) return null;
+
+  const successfulPayments = await Payment.find({ order: orderId, status: 'successful' });
+  const totalPaid = successfulPayments.reduce((sum, p) => sum + (p.amount || 0), 0);
+  order.amountPaid = Math.round(totalPaid * 100) / 100;
+  await order.save();
+  return order;
+};
+
 // @route   GET /api/payments
 // @desc    Get all payments
 // @access  Private
@@ -20,14 +35,17 @@ router.get('/', protect, async (req, res, next) => {
     const skip = (Number(page) - 1) * Number(limit);
     const total = await Payment.countDocuments(filter);
     const payments = await Payment.find(filter)
-      .populate('order', 'orderNumber customer totalAmount')
+      .populate('order', 'orderNumber customer totalAmount remainingBalance')
       .sort({ createdAt: -1 })
       .skip(skip)
       .limit(Number(limit));
 
     res.status(200).json({
-      success: true, count: payments.length, total,
-      page: Number(page), pages: Math.ceil(total / Number(limit)),
+      success: true,
+      count: payments.length,
+      total,
+      page: Number(page),
+      pages: Math.ceil(total / Number(limit)),
       data: payments,
     });
   } catch (error) {
@@ -54,21 +72,15 @@ router.get('/:id', protect, validateObjectId(), validate, async (req, res, next)
 router.post('/', protect, async (req, res, next) => {
   try {
     const payment = await Payment.create(req.body);
+    const order = await recalculateOrderPayments(payment.order);
 
-    // Update the order's amountPaid
-    if (payment.status === 'successful' && payment.order) {
-      const order = await Order.findById(payment.order);
-      if (order) {
-        order.amountPaid = (order.amountPaid || 0) + payment.amount;
-        await order.save(); // pre-save recalculates remainingBalance and paymentStatus
-
-        await OrderActivity.create({
-          order: order._id,
-          action: 'Payment Recorded',
-          details: `Payment of ₹${payment.amount} recorded via ${payment.paymentMethod}. Payment ID: ${payment.paymentId}`,
-          performedBy: req.admin._id,
-        });
-      }
+    if (order && payment.status === 'successful') {
+      await OrderActivity.create({
+        order: order._id,
+        action: 'Payment Recorded',
+        details: `Payment of Rs. ${payment.amount} recorded via ${payment.paymentMethod}. Payment ID: ${payment.paymentId}`,
+        performedBy: req.admin._id,
+      });
     }
 
     res.status(201).json({ success: true, data: payment });
@@ -78,13 +90,39 @@ router.post('/', protect, async (req, res, next) => {
 });
 
 // @route   PUT /api/payments/:id
-// @desc    Update payment
+// @desc    Update payment & recalculate order balance
 // @access  Private
 router.put('/:id', protect, validateObjectId(), validate, async (req, res, next) => {
   try {
-    const payment = await Payment.findByIdAndUpdate(req.params.id, req.body, { new: true, runValidators: true });
-    if (!payment) return res.status(404).json({ success: false, message: 'Payment not found' });
+    const prevPayment = await Payment.findById(req.params.id);
+    if (!prevPayment) return res.status(404).json({ success: false, message: 'Payment not found' });
+
+    const payment = await Payment.findByIdAndUpdate(req.params.id, req.body, {
+      new: true,
+      runValidators: true,
+    });
+
+    await recalculateOrderPayments(prevPayment.order);
+    if (payment.order && String(payment.order) !== String(prevPayment.order)) {
+      await recalculateOrderPayments(payment.order);
+    }
+
     res.status(200).json({ success: true, data: payment });
+  } catch (error) {
+    next(error);
+  }
+});
+
+// @route   DELETE /api/payments/:id
+// @desc    Delete payment & recalculate order balance
+// @access  Private
+router.delete('/:id', protect, validateObjectId(), validate, async (req, res, next) => {
+  try {
+    const payment = await Payment.findByIdAndDelete(req.params.id);
+    if (!payment) return res.status(404).json({ success: false, message: 'Payment not found' });
+
+    await recalculateOrderPayments(payment.order);
+    res.status(200).json({ success: true, message: 'Payment deleted and order balance updated' });
   } catch (error) {
     next(error);
   }

@@ -2,7 +2,7 @@ import React from 'react';
 import { Link } from 'react-router-dom';
 import { useLanguage } from '../../context/LanguageContext';
 import { useSettings } from '../../context/SettingsContext';
-import { buildTelLink, buildWhatsAppLink } from '../../utils/formatters';
+import { buildTelLink, buildWhatsAppLink, buildGoogleMapsDirectionsUrl } from '../../utils/formatters';
 import {
   Phone,
   Mail,
@@ -11,6 +11,7 @@ import {
   ShieldCheck,
   Sparkles,
   ExternalLink,
+  Navigation,
 } from 'lucide-react';
 
 export const Footer = () => {
@@ -101,9 +102,14 @@ export const Footer = () => {
             <ul className="space-y-3 text-xs">
               <li className="flex items-start gap-2.5">
                 <MapPin className="w-4 h-4 text-amber-400 shrink-0 mt-0.5" />
-                <span>
+                <a
+                  href={buildGoogleMapsDirectionsUrl(settings)}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="hover:text-amber-400 transition-colors"
+                >
                   {language === 'hi' ? settings.address?.fullAddressHi : settings.address?.fullAddress}
-                </span>
+                </a>
               </li>
               <li className="flex items-center gap-2.5">
                 <Phone className="w-4 h-4 text-amber-400 shrink-0" />
@@ -117,19 +123,18 @@ export const Footer = () => {
                   {settings.email}
                 </a>
               </li>
-              {settings.googleMapsLink && (
-                <li>
-                  <a
-                    href={settings.googleMapsLink}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="inline-flex items-center gap-1 text-amber-400 hover:underline font-medium text-[11px]"
-                  >
-                    <span>View on Google Maps</span>
-                    <ExternalLink className="w-3 h-3" />
-                  </a>
-                </li>
-              )}
+              <li>
+                <a
+                  href={buildGoogleMapsDirectionsUrl(settings)}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-1.5 text-amber-400 hover:underline font-bold text-[11px]"
+                >
+                  <Navigation className="w-3 h-3" />
+                  <span>Get Directions on Google Maps</span>
+                  <ExternalLink className="w-3 h-3" />
+                </a>
+              </li>
             </ul>
           </div>
 
@@ -168,8 +173,11 @@ export const Footer = () => {
         {/* Bottom Bar */}
         <div className="mt-12 pt-6 border-t border-slate-800/80 flex flex-col sm:flex-row justify-between items-center gap-4 text-xs">
           <p>© {new Date().getFullYear()} {settings.businessName}. All rights reserved.</p>
-          <div className="flex items-center gap-4 text-slate-500">
-            <span>Made for Indian Signage & Precision Fabrication</span>
+          <div className="flex flex-wrap items-center gap-4 text-slate-400">
+            <Link to="/track-order" className="hover:text-amber-400 transition-colors">Track Order</Link>
+            <Link to="/enquiry" className="hover:text-amber-400 transition-colors">Custom Enquiry</Link>
+            <Link to="/privacy-policy" className="hover:text-amber-400 transition-colors">Privacy Policy</Link>
+            <Link to="/terms" className="hover:text-amber-400 transition-colors">Terms & Conditions</Link>
           </div>
         </div>
       </div>

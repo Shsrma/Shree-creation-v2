@@ -69,13 +69,18 @@ export const InvoicesManagerPage = () => {
     }
   };
 
-  const handleDownloadPDF = async (invoice) => {
+  const handleDownloadPDF = async (invoice, printMode = false) => {
     try {
       const response = await api.get(`/invoices/${invoice._id}/pdf`, {
         responseType: 'blob',
       });
       const blob = new Blob([response.data], { type: 'application/pdf' });
       const url = window.URL.createObjectURL(blob);
+      if (printMode) {
+        const win = window.open(url, '_blank');
+        if (win) win.addEventListener('load', () => win.print());
+        return;
+      }
       const link = document.createElement('a');
       link.href = url;
       link.setAttribute('download', `${invoice.invoiceNumber}.pdf`);
@@ -181,9 +186,17 @@ export const InvoicesManagerPage = () => {
                   <td className="py-3 px-4 font-black text-white">
                     {formatCurrency(inv.totalAmount)}
                   </td>
-                  <td className="py-3 px-4 text-right">
+                  <td className="py-3 px-4 text-right space-x-2">
                     <button
-                      onClick={() => handleDownloadPDF(inv)}
+                      onClick={() => handleDownloadPDF(inv, true)}
+                      className="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 font-semibold inline-flex items-center gap-1"
+                      title="Print PDF"
+                    >
+                      <Printer className="w-3.5 h-3.5" />
+                      <span>Print</span>
+                    </button>
+                    <button
+                      onClick={() => handleDownloadPDF(inv, false)}
                       className="px-3 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold transition-all shadow-sm inline-flex items-center gap-1.5"
                       title="Download PDF"
                     >
